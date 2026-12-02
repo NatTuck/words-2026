@@ -1,0 +1,24 @@
+{
+  "name": "words",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Multiplayer hangman for words.homework.quest",
+  "scripts": {
+    "dev": "NODE_ENV=development node src/server/index.js",
+    "build": "vite build",
+    "start": "NODE_ENV=production node src/server/index.js",
+    "gen:words": "node scripts/gen-words.mjs"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite-express": "^0.22.1",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.1"
+  }
+}
