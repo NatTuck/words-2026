@@ -110,12 +110,31 @@ main {
 
 .board {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: 190px minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
 
-.gallows { width: 100%; height: auto; }
+.balloons { width: 100%; height: auto; max-height: 300px; overflow: visible; }
+.balloon { transition: opacity .2s ease; }
+.art { display: flex; flex-direction: column; gap: .25rem; }
+.artHint {
+  margin: 0;
+  text-align: center;
+  font-size: .72rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.artHint.out { color: var(--hot); }
+.balloon .string { fill: none; stroke: rgba(168, 186, 214, .32); stroke-width: 1.1; }
+.balloon .ghost { fill: none; stroke: rgba(140, 160, 190, .22); stroke-width: 1.4; stroke-dasharray: 4 6; }
+.balloon.popped { opacity: .7; }
+.balloon .shards { stroke-width: 2.4; stroke-linecap: round; transform-box: fill-box; transform-origin: center; animation: shard .5s ease-out forwards; }
+@keyframes shard {
+  from { opacity: .95; transform: scale(.85); }
+  to { opacity: 0; transform: scale(1.35); }
+}
 
 .word {
   display: flex;
@@ -155,6 +174,8 @@ main {
 .answer b { color: var(--hot); letter-spacing: .08em; }
 
 .cooldown {
+  opacity: 0;
+  transition: opacity .25s ease;
   height: 3px;
   background: rgba(255, 255, 255, .06);
   border-radius: 99px;
@@ -162,6 +183,7 @@ main {
   margin-bottom: .75rem;
 }
 
+.cooldown.active { opacity: 1; }
 .cooldown .bar {
   height: 100%;
   background: linear-gradient(90deg, var(--hot), var(--accent));
@@ -231,9 +253,9 @@ main {
 .scores .pts { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); }
 .scores .empty, .feed .empty { color: var(--muted); font-size: .85rem; }
 
-.pips { display: flex; gap: 2px; }
-.pips i { width: 5px; height: 11px; border-radius: 2px; background: rgba(255, 255, 255, .1); }
-.pips i.on { background: var(--good); }
+.pips { display: flex; gap: 2px; align-items: center; }
+.pips svg { width: 9px; height: 13px; }
+.pips svg.off ellipse { stroke: rgba(255, 255, 255, .16); stroke-width: 1; }
 
 .feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; max-height: 260px; overflow: auto; }
 .feed li { font-size: .84rem; color: var(--ink-dim); padding-left: .6rem; border-left: 2px solid var(--line); }
@@ -316,6 +338,6 @@ button.ghost { background: transparent; border-color: var(--line); color: var(--
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr); }
   .side { order: 2; }
-  .board { grid-template-columns: 96px minmax(0, 1fr); }
+  .board { grid-template-columns: 120px minmax(0, 1fr); }
   .keys { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }

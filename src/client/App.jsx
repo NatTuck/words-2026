@@ -3,26 +3,87 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 const MAX_LIVES = 6;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
-function Hangman({ lives }) {
-  const lost = Math.min(MAX_LIVES, MAX_LIVES - Math.max(0, lives));
-  const show = (n) => lost >= n;
+const BALLOON_COLORS = ["#ff6b6b", "#ffd166", "#4ecdc4", "#a78bfa", "#f472b6", "#60a5fa"];
+const BALLOON_SLOTS = [
+  [56, 96],
+  [110, 52],
+  [164, 96],
+  [70, 170],
+  [150, 170],
+  [110, 148],
+];
+const KNOT = [110, 288];
+
+function Balloons({ lives }) {
+  const safeLives = Math.max(0, Math.min(MAX_LIVES, lives ?? MAX_LIVES));
+  const prev = useRef(safeLives);
+  const [burst, setBurst] = useState(-1);
+
+  useEffect(() => {
+    if (safeLives < prev.current) {
+      setBurst(prev.current - 1);
+      prev.current = safeLives;
+      const t = setTimeout(() => setBurst(-1), 520);
+      return () => clearTimeout(t);
+    }
+    prev.current = safeLives;
+  }, [safeLives]);
+
   return (
-    <svg className="gallows" viewBox="0 0 200 240" aria-label={`${lost} of ${MAX_LIVES} lives lost`}>
-      <g stroke="var(--ink-dim)" strokeWidth="6" strokeLinecap="round" fill="none">
-        <path d="M26 222h108" />
-        <path d="M52 222V24" />
-        <path d="M52 24h92" />
-        <path d="M144 24v22" />
-      </g>
-      <g stroke="var(--hot)" strokeWidth="6" strokeLinecap="round" fill="none" className="figure">
-        {show(1) && <circle cx="144" cy="62" r="16" />}
-        {show(2) && <path d="M144 78v44" />}
-        {show(3) && <path d="M144 92l-26 22" />}
-        {show(4) && <path d="M144 92l26 22" />}
-        {show(5) && <path d="M144 122l-22 36" />}
-        {show(6) && <path d="M144 122l22 36" />}
-      </g>
+    <svg className="balloons" viewBox="0 0 220 300" role="img" aria-label={`${safeLives} of ${MAX_LIVES} balloons left`}>
+      {BALLOON_SLOTS.map(([cx, cy], i) => {
+        const popped = i >= safeLives;
+        const color = BALLOON_COLORS[i];
+        return (
+          <g key={i} className={`balloon ${popped ? "popped" : ""} ${burst === i ? "bursting" : ""}`}>
+            <path className="string" d={`M${cx} ${cy + 40} Q ${cx - 4} ${cy + 78} ${KNOT[0]} ${KNOT[1]}`} />
+            {popped ? (
+              <>
+                <ellipse className="ghost" cx={cx} cy={cy} rx="28" ry="34" />
+                {burst === i && (
+                  <g className="shards" stroke={color}>
+                    <path d={`M${cx - 30} ${cy - 14} l-15 -11`} />
+                    <path d={`M${cx + 30} ${cy - 14} l15 -11`} />
+                    <path d={`M${cx - 34} ${cy + 8} l-17 3`} />
+                    <path d={`M${cx + 34} ${cy + 8} l17 3`} />
+                    <path d={`M${cx - 13} ${cy + 31} l-7 15`} />
+                    <path d={`M${cx + 13} ${cy + 31} l7 15`} />
+                  </g>
+                )}
+              </>
+            ) : (
+              <>
+                <ellipse cx={cx} cy={cy} rx="30" ry="36" fill={color} opacity=".92" />
+                <ellipse
+                  cx={cx - 9}
+                  cy={cy - 13}
+                  rx="8"
+                  ry="11"
+                  fill="#fff"
+                  opacity=".35"
+                  transform={`rotate(-20 ${cx - 9} ${cy - 13})`}
+                />
+                <path d={`M${cx - 6} ${cy + 34} L${cx} ${cy + 45} L${cx + 6} ${cy + 34} Z`} fill={color} />
+              </>
+            )}
+          </g>
+        );
+      })}
+      <circle cx={KNOT[0]} cy={KNOT[1]} r="4" fill="#5d6b8a" />
     </svg>
+  );
+}
+
+function BalloonPips({ lives }) {
+  return (
+    <span className="pips" aria-label={`${lives} of ${MAX_LIVES} lives left`}>
+      {Array.from({ length: MAX_LIVES }).map((_, i) => (
+        <svg key={i} viewBox="0 0 12 17" className={i < lives ? "on" : "off"}>
+          <ellipse cx="6" cy="6" rx="4.6" ry="5.4" fill={i < lives ? BALLOON_COLORS[i] : "none"} />
+          <path d="M6 11.8l-1 1.9h2z" fill={i < lives ? BALLOON_COLORS[i] : "#31405c"} />
+        </svg>
+      ))}
+    </span>
   );
 }
 
@@ -83,11 +144,8 @@ function Scoreboard({ players, you, round }) {
               {p.name}
               {p.you && <em> you</em>}
             </span>
-            <span className="pips">
-              {round.status === "playing" &&
-                Array.from({ length: MAX_LIVES }).map((_, k) => (
-                  <i key={k} className={k < p.lives ? "on" : "off"} />
-                ))}
+            <span className="lives">
+              {round.status === "playing" ? <BalloonPips lives={p.lives} /> : null}
             </span>
             <span className="pts">{p.score > 0 ? `+${p.score}` : p.score}</span>
           </li>
@@ -243,7 +301,14 @@ export default function App() {
           </div>
 
           <div className="board">
-            <Hangman lives={state?.you?.lives ?? MAX_LIVES} />
+            <div className="art">
+              <Balloons lives={state?.you?.lives ?? MAX_LIVES} />
+              <p className={`artHint ${state?.you?.out ? "out" : ""}`}>
+                {state?.you?.out
+                  ? "All popped — back next word"
+                  : `${state?.you?.lives ?? MAX_LIVES} of ${MAX_LIVES} left`}
+              </p>
+            </div>
             <div className="wordwrap">
               {state ? (
                 <Word pattern={state.round.pattern} revealed={revealed} />
@@ -256,7 +321,7 @@ export default function App() {
                   <b>{state.round.answer.toUpperCase()}</b>
                 </p>
               )}
-              <div className="cooldown">
+              <div className={`cooldown ${cooldown > 0 ? "active" : ""}`}>
                 <div className="bar" style={{ width: `${100 - (cooldown / 10000) * 100}%` }} />
               </div>
               {state && (
